@@ -1,0 +1,23 @@
+- name: Prepare CloudOps host
+  hosts: local
+  gather_facts: true
+  vars:
+    deploy_dir: "{{ ansible_facts['env']['HOME'] }}/cloudops-deploy"
+  tasks:
+    - name: Create deployment directories
+      ansible.builtin.file:
+        path: "{{ deploy_dir }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - app
+        - logs
+
+    - name: Check Docker is available
+      ansible.builtin.command: docker --version
+      register: docker_version
+      changed_when: false
+
+    - name: Show Docker version
+      ansible.builtin.debug:
+        msg: "{{ docker_version.stdout }}"
