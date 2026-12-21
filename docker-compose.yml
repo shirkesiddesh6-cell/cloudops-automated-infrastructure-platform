@@ -21,7 +21,54 @@ services:
     networks:
       - cloudops
 
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: cloudops-node-exporter
+    restart: unless-stopped
+    networks:
+      - cloudops
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: cloudops-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - cloudops
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    container_name: cloudops-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+    networks:
+      - cloudops
+
 networks:
   cloudops:
     external: true
     name: cloudops-net
+
+volumes:
+  prometheus_data:
+    external: true
+    name: cloudops-prometheus-data
+  grafana_data:
+    external: true
+    name: cloudops-grafana-data
