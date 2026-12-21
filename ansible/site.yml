@@ -45,3 +45,21 @@
         groups: docker
         append: true
       become: true
+
+    - name: Deploy the Docker Compose stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ playbook_dir }}/.."
+        state: present
+
+    - name: Wait until the stack answers through Nginx
+      ansible.builtin.uri:
+        url: http://localhost:8080/health
+        status_code: 200
+      register: health
+      retries: 10
+      delay: 3
+      until: health.status == 200
+
+    - name: Report deployment result
+      ansible.builtin.debug:
+        msg: "Deployed. /health returned {{ health.json.status }}"
