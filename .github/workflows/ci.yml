@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Check formatting
+        run: terraform fmt -check
+      - name: Initialize without a backend
+        run: terraform init -backend=false
+      - name: Validate
+        run: terraform validate
+
+  ansible:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Ansible and the Docker collection
+        run: |
+          python -m pip install ansible-core
+          ansible-galaxy collection install community.docker
+      - name: Playbook syntax check
+        working-directory: ansible
+        run: ansible-playbook site.yml --syntax-check
+
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the external network (Terraform makes it locally)
+        run: docker network create cloudops-net
+      - name: Validate the Compose file
+        run: docker compose config --quiet
+      - name: Build and start the stack
+        run: docker compose up -d --build
+      - name: Smoke test through Nginx
+        run: |
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8080/health; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != "1" ]; then docker compose logs; exit 1; fi
+          curl -fs http://localhost:8080/nginx-health
+          curl -fs http://localhost:8080/metrics | grep app_requests_total
+      - name: Tear down
+        if: always()
+        run: docker compose down
