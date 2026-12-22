@@ -43,8 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Create the external network (Terraform makes it locally)
-        run: docker network create cloudops-net
+      - name: Create the external network and volumes (Terraform makes them locally)
+        run: docker network create cloudops-net && docker volume create cloudops-prometheus-data && docker volume create cloudops-grafana-data
       - name: Validate the Compose file
         run: docker compose config --quiet
       - name: Build and start the stack
