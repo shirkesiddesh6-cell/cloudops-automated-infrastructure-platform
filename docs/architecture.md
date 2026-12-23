@@ -1,7 +1,7 @@
 # CloudOps Platform Architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
     DEV["Developer"] -->|git push| GH["GitHub repository"]
     GH --> CI["GitHub Actions CI<br/>terraform fmt and validate<br/>ansible syntax check<br/>compose build and smoke test"]
 
